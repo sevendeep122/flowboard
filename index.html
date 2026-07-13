@@ -230,6 +230,7 @@ input, textarea, select { font-family: inherit; }
                 <input type="text" id="q" placeholder="Поиск задач…" />
             </label>
             <button class="btn btn--ghost" id="clearDone" title="Очистить колонку «Готово»">Очистить готовые</button>
+            <span id="authSlot"></span>
             <button class="btn btn--primary" id="addBtn">+ Новая задача</button>
         </div>
     </div>
@@ -276,10 +277,11 @@ input, textarea, select { font-family: inherit; }
 <div class="toast" id="toast"></div>
 <footer class="foot">Данные хранятся только в вашем браузере · <b>FlowBoard</b> © 2026</footer>
 
+<script src="auth.js"></script>
 <script>
 (function () {
 'use strict';
-const LS = 'flowboard.v1';
+let LS;
 const COLS = [
     { id: 'todo', title: 'Бэклог',   color: '#6366f1' },
     { id: 'work', title: 'В работе', color: '#fbbf24' },
@@ -287,20 +289,9 @@ const COLS = [
 ];
 const PR = { low: { l: '🌿 Низкий', c: '#34d399' }, mid: { l: '⚡ Средний', c: '#fbbf24' }, high: { l: '🔥 Высокий', c: '#f87171' } };
 
-const seed = [
-    { id: 1, col: 'todo', title: 'Собрать референсы для лендинга', desc: 'Behance + Awwwards, 10–15 примеров', pr: 'mid', tag: 'дизайн', due: offset(3) },
-    { id: 2, col: 'todo', title: 'Настроить CI/CD для проекта', desc: 'GitHub Actions: build + deploy на Pages', pr: 'low', tag: 'devops', due: '' },
-    { id: 3, col: 'todo', title: 'Написать тесты для API-клиента', desc: '', pr: 'high', tag: 'код', due: offset(1) },
-    { id: 4, col: 'work', title: 'Редизайн дашборда аналитики', desc: 'Тёмная тема, новые графики, mobile', pr: 'high', tag: 'дизайн', due: offset(2) },
-    { id: 5, col: 'work', title: 'Оптимизация загрузки изображений', desc: 'WebP + lazy loading + preload hero', pr: 'mid', tag: 'perf', due: '' },
-    { id: 6, col: 'done', title: 'Деплой портфолио на GitHub Pages', desc: '', pr: 'mid', tag: 'devops', due: '' },
-    { id: 7, col: 'done', title: 'Финальный аудит доступности', desc: 'Контраст, focus-стили, aria-атрибуты', pr: 'low', tag: 'a11y', due: '' },
-];
 function offset(d) { const t = new Date(); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); }
 
-let tasks, filter = 'all', query = '', editId = null;
-try { tasks = JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { tasks = null; }
-if (!Array.isArray(tasks)) { tasks = seed; save(); }
+let tasks = [], filter = 'all', query = '', editId = null;
 function save() { try { localStorage.setItem(LS, JSON.stringify(tasks)); } catch (e) {} }
 function uid() { return Date.now() + Math.floor(Math.random() * 999); }
 
@@ -493,7 +484,12 @@ function cfxTick() {
     else { cfxRaf = null; cctx.clearRect(0, 0, cfx.width, cfx.height); }
 }
 
-render();
+Auth.init({ app: 'flowboard', title: 'FlowBoard', subtitle: 'Ваши задачи', accent: '#6366f1', icon: '🗂', slot: '#authSlot' }).then(function () {
+    LS = Auth.ns('flowboard.v1');
+    try { tasks = JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { tasks = null; }
+    if (!Array.isArray(tasks)) tasks = [];
+    render();
+});
 })();
 </script>
 </body>
